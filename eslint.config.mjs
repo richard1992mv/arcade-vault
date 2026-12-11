@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Reference material (CDN React template, not app code).
+    "references/**",
+    // Local editor tooling (git-ignored), not part of the project.
+    ".github/modernize/**",
   ]),
 ]);
 
