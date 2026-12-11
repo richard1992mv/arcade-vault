@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Courier_Prime, JetBrains_Mono, Press_Start_2P } from "next/font/google";
 import { Footer } from "@/components/footer";
+import { Nav } from "@/components/nav";
 import { UserProvider } from "@/components/user-provider";
 import "./globals.css";
 
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="av-noise" aria-hidden="true" />
         <UserProvider>
           <div id="root">
+            <Nav />
             <main className="av-main">{children}</main>
             <Footer />
           </div>
