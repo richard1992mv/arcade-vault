@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useUser } from "@/components/user-provider";
 
 type Section = "biblioteca" | "salon" | "acceso";
@@ -14,9 +14,61 @@ function sectionFor(pathname: string): Section | null {
   return null;
 }
 
+/** Botón con el nombre del usuario y un desplegable con «Cerrar sesión». */
+function UserMenu({ name, onSignOut }: { name: string; onSignOut: () => void }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  // Clic fuera o Escape cierran el menú.
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="av-user-menu" ref={wrapRef}>
+      <button
+        type="button"
+        className="btn ghost auth-btn"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls="av-user-dropdown"
+        onClick={() => setOpen((o) => !o)}
+      >
+        {name} ▾
+      </button>
+      {open && (
+        <div id="av-user-dropdown" className="av-user-dropdown" role="menu">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onSignOut();
+            }}
+          >
+            Cerrar sesión
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Nav() {
   const pathname = usePathname();
-  const { user } = useUser();
+  const { user, logout } = useUser();
   const [open, setOpen] = useState(false);
 
   const current = sectionFor(pathname);
@@ -56,10 +108,7 @@ export function Nav() {
           <span>CRÉDITOS · 03</span>
         </div>
         {user ? (
-          // El menú desplegable con «Cerrar sesión» se añade en el Paso 9.
-          <button type="button" className="btn ghost auth-btn">
-            {user.name} ▾
-          </button>
+          <UserMenu name={user.name} onSignOut={logout} />
         ) : (
           <Link href="/acceso" className="btn auth-btn">
             Iniciar Sesión
@@ -89,8 +138,20 @@ export function Nav() {
           Salón de la Fama
         </Link>
         <Link href="/acceso" className={activeClass("acceso")} onClick={close}>
-          Iniciar Sesión
+          {user ? "Cuenta" : "Iniciar Sesión"}
         </Link>
+        {user && (
+          <button
+            type="button"
+            className="av-mobile-logout"
+            onClick={() => {
+              close();
+              logout();
+            }}
+          >
+            Cerrar sesión
+          </button>
+        )}
         <div style={{ flex: 1 }} />
         <div className="pixel" style={{ fontSize: 9, color: "var(--ink-faint)", letterSpacing: "0.16em" }}>
           CRÉDITOS · 03

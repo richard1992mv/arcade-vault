@@ -15,7 +15,7 @@ export function AuthForm() {
   const [email, setEmail] = useState("");
 
   // Acceso mock: sin validación (noValidate en el form). Solo se guarda el nombre.
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+  const submit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     login((user || "PLAYER1").toUpperCase().slice(0, 10));
     router.push("/");
