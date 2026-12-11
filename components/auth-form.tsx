@@ -1,0 +1,116 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useUser } from "@/components/user-provider";
+
+type Tab = "in" | "up";
+
+export function AuthForm() {
+  const router = useRouter();
+  const { login, logout } = useUser();
+  const [tab, setTab] = useState<Tab>("in");
+  const [user, setUser] = useState("");
+  const [pass, setPass] = useState("");
+  const [email, setEmail] = useState("");
+
+  // Acceso mock: sin validación (noValidate en el form). Solo se guarda el nombre.
+  const submit = (e: React.SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    login((user || "PLAYER1").toUpperCase().slice(0, 10));
+    router.push("/");
+  };
+
+  const playAsGuest = () => {
+    logout();
+    router.push("/");
+  };
+
+  return (
+    <div className="av-auth-wrap fade-in">
+      <div className="auth-card">
+        <div className="auth-header">
+          <div className="mark" />
+          <h2 className="neon-cyan">ARCADE VAULT</h2>
+          <div
+            className="mono"
+            style={{ fontSize: 11, color: "var(--ink-faint)", letterSpacing: "0.16em", marginTop: 6 }}
+          >
+            ACCESO AL SISTEMA · v2.6
+          </div>
+        </div>
+
+        <div className="auth-tabs">
+          <button type="button" className={tab === "in" ? "on" : ""} aria-pressed={tab === "in"} onClick={() => setTab("in")}>
+            INICIAR SESIÓN
+          </button>
+          <button type="button" className={tab === "up" ? "on" : ""} aria-pressed={tab === "up"} onClick={() => setTab("up")}>
+            CREAR CUENTA
+          </button>
+        </div>
+
+        <form onSubmit={submit} noValidate>
+          <div className="field">
+            <label htmlFor="av-auth-user">Usuario</label>
+            <input
+              id="av-auth-user"
+              value={user}
+              onChange={(e) => setUser(e.target.value)}
+              placeholder="px_kai"
+              autoComplete="username"
+            />
+          </div>
+          {tab === "up" && (
+            <div className="field slide-in">
+              <label htmlFor="av-auth-email">Correo electrónico</label>
+              <input
+                id="av-auth-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="jugador@vault.gg"
+                autoComplete="email"
+              />
+            </div>
+          )}
+          <div className="field">
+            <label htmlFor="av-auth-pass">Contraseña</label>
+            <input
+              id="av-auth-pass"
+              type="password"
+              value={pass}
+              onChange={(e) => setPass(e.target.value)}
+              placeholder="••••••••"
+              autoComplete={tab === "in" ? "current-password" : "new-password"}
+            />
+          </div>
+
+          <button className="btn lg" type="submit" style={{ width: "100%", marginTop: 8 }}>
+            {tab === "in" ? "ENTRAR AL VAULT" : "CREAR Y JUGAR"}
+          </button>
+        </form>
+
+        <button type="button" className="btn ghost" style={{ width: "100%", marginTop: 10 }} onClick={playAsGuest}>
+          JUGAR COMO INVITADO
+        </button>
+
+        <div className="auth-divider">O CONTINÚA CON</div>
+        <div className="social">
+          {/* Login social visible e inerte en el MVP. */}
+          <button className="btn ghost" type="button">
+            ◆&nbsp;&nbsp;GOOGLE
+          </button>
+          <button className="btn ghost" type="button">
+            ▣&nbsp;&nbsp;GITHUB
+          </button>
+        </div>
+
+        <div
+          style={{ marginTop: 18, textAlign: "center", fontSize: 11, color: "var(--ink-faint)", letterSpacing: "0.1em" }}
+        >
+          AL ENTRAR ACEPTAS LOS TÉRMINOS DEL SALÓN ARCADE
+        </div>
+      </div>
+    </div>
+  );
+}

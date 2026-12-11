@@ -980,3 +980,133 @@ a { color: inherit; text-decoration: none; }
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 @keyframes spinpix { to { transform: rotate(360deg); } }
+
+/* ===== 404: CRT sin señal (no existe en la plantilla) ===== */
+.av-404 {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 56px 24px 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.av-404-crt { width: 100%; margin-bottom: 36px; }
+.av-404-static {
+  position: absolute;
+  inset: -50%;
+  background:
+    repeating-radial-gradient(circle at 17% 32%, rgba(230,233,255,0.16) 0 1px, transparent 1px 3px),
+    repeating-radial-gradient(circle at 71% 64%, rgba(230,233,255,0.12) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(0,245,255,0.05) 0 1px, transparent 1px 2px);
+  animation: av-static 0.4s steps(4) infinite;
+}
+@keyframes av-static {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-7%, 4%); }
+  50% { transform: translate(5%, -6%); }
+  75% { transform: translate(-3%, -2%); }
+  100% { transform: translate(6%, 5%); }
+}
+.av-404-screen { flex-direction: column; gap: 18px; z-index: 2; }
+.av-404-code {
+  position: relative;
+  font-size: clamp(56px, 16vw, 112px);
+  line-height: 1;
+  color: var(--ink);
+  text-shadow: 0 0 18px rgba(230,233,255,0.35);
+}
+.av-404-code::before,
+.av-404-code::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+}
+.av-404-code::before { color: var(--cyan); transform: translateX(-4px); animation: av-glitch 2.8s steps(1, end) infinite; }
+.av-404-code::after { color: var(--magenta); transform: translateX(4px); animation: av-glitch 2.8s steps(1, end) infinite reverse; }
+@keyframes av-glitch {
+  0%, 86%, 100% { clip-path: inset(0 0 0 0); }
+  88% { clip-path: inset(12% 0 62% 0); transform: translateX(-9px); }
+  91% { clip-path: inset(58% 0 18% 0); transform: translateX(7px); }
+  94% { clip-path: inset(34% 0 40% 0); transform: translateX(-5px); }
+}
+.av-404-signal {
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--yellow);
+  animation: blink 1.2s steps(1, end) infinite;
+}
+.av-404-led::before { background: var(--magenta); box-shadow: 0 0 6px var(--magenta); }
+.av-404-title {
+  margin: 0 0 14px;
+  font-size: clamp(13px, 2.6vw, 18px);
+  font-weight: 400;
+  color: var(--cyan);
+  text-shadow: 0 0 8px rgba(0,245,255,0.55);
+}
+.av-404-text {
+  max-width: 44ch;
+  margin: 0 0 28px;
+  color: var(--ink-dim);
+  line-height: 1.7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-404-static,
+  .av-404-code::before,
+  .av-404-code::after,
+  .av-404-signal { animation: none; }
+}
+
+/* ===== menú de usuario de la nav (no existe en la plantilla) ===== */
+.av-user-menu { position: relative; margin-left: 16px; }
+.av-user-menu .auth-btn { margin-left: 0; }
+.av-user-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 70;
+  min-width: 190px;
+  padding: 6px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 32px -10px rgba(0,0,0,0.85), 0 0 18px rgba(0,245,255,0.14);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  animation: fadeIn 140ms ease-out;
+}
+.av-user-dropdown button {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  font-family: var(--pixel);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: var(--ink-dim);
+  cursor: pointer;
+  transition: color 120ms, background 120ms;
+}
+.av-user-dropdown button:hover,
+.av-user-dropdown button:focus-visible {
+  outline: none;
+  color: var(--magenta);
+  background: rgba(255,0,110,0.08);
+  text-shadow: 0 0 6px rgba(255,0,110,0.5);
+}
+.av-mobile-logout {
+  padding: 14px 12px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed var(--line-2);
+  text-align: left;
+  font-family: var(--pixel);
+  font-size: 11px;
+  color: var(--magenta);
+  cursor: pointer;
+}
+.av-mobile-logout:focus-visible { outline: 1px solid var(--magenta); outline-offset: -1px; }
+@media (prefers-reduced-motion: reduce) {
+  .av-user-dropdown { animation: none; }
+}
