@@ -1,7 +1,7 @@
 import { GAMES } from "@/app/data/mock";
 import { Library } from "@/components/library";
 
-export default function Home() {
+export default function BibliotecaPage() {
   return (
     <div className="fade-in">
       <section className="av-hero">

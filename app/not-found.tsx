@@ -24,7 +24,7 @@ export default function NotFound() {
         La dirección no lleva a ningún juego ni sección del vault. Revisa el enlace o vuelve a la
         biblioteca.
       </p>
-      <Link href="/" className="btn lg pulse">
+      <Link href="/biblioteca" className="btn lg pulse">
         VOLVER AL VAULT
       </Link>
     </section>

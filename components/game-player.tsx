@@ -98,7 +98,7 @@ export function GamePlayer({ game }: { game: Game }) {
           <button type="button" className="btn magenta" onClick={() => setOver(true)}>
             FIN
           </button>
-          <button type="button" className="btn ghost" onClick={() => router.push(`/juegos/${game.id}`)}>
+          <button type="button" className="btn ghost" onClick={() => router.push(`/galeria/${game.id}`)}>
             SALIR
           </button>
         </div>
@@ -163,7 +163,7 @@ export function GamePlayer({ game }: { game: Game }) {
               <button type="button" className="btn" onClick={restart}>
                 JUGAR DE NUEVO
               </button>
-              <button type="button" className="btn magenta" onClick={() => router.push("/")}>
+              <button type="button" className="btn magenta" onClick={() => router.push("/biblioteca")}>
                 VOLVER AL VAULT
               </button>
             </div>
