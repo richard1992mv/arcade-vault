@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { GAMES, seededScores } from "@/app/data/mock";
 import { Leaderboard } from "@/components/leaderboard";
 
@@ -7,7 +8,31 @@ export function generateStaticParams() {
   return GAMES.map((g) => ({ id: g.id }));
 }
 
-export default async function GameDetailPage({ params }: PageProps<"/juegos/[id]">) {
+type Params = PageProps<"/galeria/[id]">["params"];
+
+// `params` es dato de URL: se lee dentro de <Suspense> para que el App Shell
+// de la ruta lo compartan todos los enlaces y la navegación sea instantánea.
+export default function GameDetailPage({ params }: PageProps<"/galeria/[id]">) {
+  return (
+    <Suspense fallback={<DetailFallback />}>
+      <GameDetail params={params} />
+    </Suspense>
+  );
+}
+
+// Reserva la rejilla y la portada del Detalle para evitar saltos de layout.
+function DetailFallback() {
+  return (
+    <div className="av-detail" aria-busy="true">
+      <div>
+        <div className="detail-cover" />
+      </div>
+      <aside />
+    </div>
+  );
+}
+
+async function GameDetail({ params }: { params: Params }) {
   const { id } = await params;
   const game = GAMES.find((g) => g.id === id);
   if (!game) notFound();
@@ -48,10 +73,10 @@ export default async function GameDetailPage({ params }: PageProps<"/juegos/[id]
             </div>
           </div>
           <div className="detail-actions">
-            <Link href={`/juegos/${game.id}/jugar`} className="btn xl pulse">
+            <Link href={`/galeria/${game.id}/jugar`} className="btn xl pulse">
               ▶&nbsp;&nbsp;JUGAR AHORA
             </Link>
-            <Link href="/" className="btn ghost lg">
+            <Link href="/biblioteca" className="btn ghost lg">
               VOLVER AL VAULT
             </Link>
           </div>

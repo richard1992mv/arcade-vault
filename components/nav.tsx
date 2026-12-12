@@ -5,10 +5,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useUser } from "@/components/user-provider";
 
-type Section = "biblioteca" | "salon" | "acceso";
+type Section = "inicio" | "biblioteca" | "salon" | "acceso";
 
 function sectionFor(pathname: string): Section | null {
-  if (pathname === "/" || pathname.startsWith("/juegos/")) return "biblioteca";
+  if (pathname === "/home") return "inicio";
+  if (pathname === "/biblioteca" || pathname.startsWith("/galeria/")) return "biblioteca";
   if (pathname === "/salon") return "salon";
   if (pathname === "/acceso") return "acceso";
   return null;
@@ -88,14 +89,17 @@ export function Nav() {
   return (
     <>
       <nav className="av-nav">
-        <Link href="/" className="logo" onClick={close} aria-label="Arcade Vault, ir a la biblioteca">
+        <Link href="/home" className="logo" onClick={close} aria-label="Arcade Vault, ir al inicio">
           <div className="logo-mark" />
           <div className="logo-text neon-cyan">
             ARCADE <span className="neon-magenta">VAULT</span>
           </div>
         </Link>
         <div className="links">
-          <Link href="/" className={activeClass("biblioteca")}>
+          <Link href="/home" className={activeClass("inicio")}>
+            Inicio
+          </Link>
+          <Link href="/biblioteca" className={activeClass("biblioteca")}>
             Biblioteca
           </Link>
           <Link href="/salon" className={activeClass("salon")}>
@@ -131,7 +135,10 @@ export function Nav() {
         <div className="pixel neon-cyan" style={{ fontSize: 11, marginBottom: 16 }}>
           MENÚ
         </div>
-        <Link href="/" className={activeClass("biblioteca")} onClick={close}>
+        <Link href="/home" className={activeClass("inicio")} onClick={close}>
+          Inicio
+        </Link>
+        <Link href="/biblioteca" className={activeClass("biblioteca")} onClick={close}>
           Biblioteca
         </Link>
         <Link href="/salon" className={activeClass("salon")} onClick={close}>
