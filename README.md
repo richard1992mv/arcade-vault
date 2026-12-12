@@ -24,3 +24,12 @@ npx skills@latest add Klerith/fernando-skills
 - `npx tsc --noEmit`: type-check
 
 No test framework is configured yet.
+## Variables de entorno
+
+El formulario de contacto de `/acerca` envía correos con [Resend](https://resend.com) desde una Server Action. Copia `.env.example` a `.env.local` (ignorado por git) y rellena:
+
+- `RESEND_API_KEY`: clave de la API de Resend. Solo la lee el servidor.
+- `CONTACT_TO_EMAIL`: correo que recibe los mensajes.
+- `CONTACT_FROM_EMAIL`: remitente de los correos. Sin dominio verificado, `Arcade Vault <onboarding@resend.dev>`.
+
+Con `onboarding@resend.dev`, Resend solo entrega al correo de tu cuenta de Resend, así que la confirmación a otros usuarios fallará hasta que verifiques un dominio.
