@@ -1,6 +1,6 @@
 # SPEC 04 — Integración base con Supabase
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** —
 > **Fecha:** 2026-12-16
 > **Objetivo:** Conectar la app de Next.js con el proyecto de Supabase (clientes de servidor y navegador, refresco de sesión en `proxy.ts`, tipos y un script de comprobación) para que las specs futuras de base de datos, auth, Realtime y Edge Functions partan de una integración lista.
