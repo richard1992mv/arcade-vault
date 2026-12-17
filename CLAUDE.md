@@ -18,7 +18,9 @@ Development follows **Spec Driven Design** using the `/spec` and `/spec-impl` sk
 - Fonts: Press Start 2P, JetBrains Mono and Courier Prime come from `next/font/google` and are exposed as `--font-press-start`, `--font-jetbrains-mono` and `--font-courier-prime`, which feed `--pixel` and `--mono`. The root layout renders the template shell: `.av-bg`, `.av-noise` and `#root`.
 - Typed route props: the layout uses the global `LayoutProps<"/">` helper type. Use `PageProps`/`LayoutProps` instead of hand-written prop types.
 - The import alias `@/*` maps to the repo root.
+- **Supabase** (`@supabase/ssr` + `@supabase/supabase-js`, SPEC 04). Clients live in `lib/supabase/`: `client.ts` for Client Components, `server.ts` (async, uses `cookies()`) for Server Components, Server Actions and Route Handlers, and `proxy.ts` (`updateSession`), which root `proxy.ts` calls on every request to refresh the session cookies (no redirects). Both clients are typed with `Database` from `lib/supabase/database.types.ts`. That file is generated: regenerate it with the Supabase MCP tool `generate_typescript_types` after every schema change, never edit it by hand. Env: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. `npm run db:check` tests the connection. With Cache Components, call the server client inside `<Suspense>` and never inside `"use cache"`.
 - `experimental.agentFeedback` is enabled. `next dev` rewrites `AGENTS.md`, so commit that file along with your work.
 
 ## Skills
+
 Usa siempre /frontend-design para diseñar interfaz de usuario.
