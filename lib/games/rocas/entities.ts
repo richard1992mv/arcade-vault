@@ -29,14 +29,7 @@ import {
   TRIPLE_SPREAD,
   W,
 } from "./constants";
-export interface RocasTheme {
-  cyan: string;
-  magenta: string;
-  yellow: string;
-  green: string;
-  ink: string; // textos secundarios del canvas
-  fontPixel: string; // font-family resuelta de --pixel
-}
+import type { GameTheme } from "../types";
 /** Estado de las teclas mantenidas, por `KeyboardEvent.code`. */
 export type KeyState = Partial<Record<string, boolean>>;
 export type AsteroidSize = 1 | 2 | 3;
@@ -76,7 +69,7 @@ export class Bullet {
     this.ttl -= dt;
     if (this.ttl <= 0) this.dead = true;
   }
-  draw(ctx: CanvasRenderingContext2D, theme: RocasTheme) {
+  draw(ctx: CanvasRenderingContext2D, theme: GameTheme) {
     ctx.save();
     glow(ctx, theme.magenta, 8);
     ctx.fillStyle = theme.magenta;
@@ -132,7 +125,7 @@ export class Asteroid {
       new Asteroid(this.x, this.y, next),
     ];
   }
-  draw(ctx: CanvasRenderingContext2D, theme: RocasTheme) {
+  draw(ctx: CanvasRenderingContext2D, theme: GameTheme) {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.rot);
@@ -172,7 +165,7 @@ export class PowerUp {
     this.ttl -= dt;
     if (this.ttl <= 0) this.dead = true;
   }
-  draw(ctx: CanvasRenderingContext2D, theme: RocasTheme) {
+  draw(ctx: CanvasRenderingContext2D, theme: GameTheme) {
     if (this.ttl < 2 && Math.floor(this.ttl * 8) % 2 === 0) return;
     const pulse = 0.85 + Math.sin(performance.now() / 150) * 0.15;
     ctx.save();
@@ -252,7 +245,7 @@ export class Ship {
     }
     return [new Bullet(ox, oy, this.angle)];
   }
-  draw(ctx: CanvasRenderingContext2D, theme: RocasTheme) {
+  draw(ctx: CanvasRenderingContext2D, theme: GameTheme) {
     if (this.dead) return;
     // Parpadeo durante invencibilidad de reaparición
     if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0)
@@ -311,7 +304,7 @@ export class Particle {
     this.ttl -= dt;
     if (this.ttl <= 0) this.dead = true;
   }
-  draw(ctx: CanvasRenderingContext2D, theme: RocasTheme) {
+  draw(ctx: CanvasRenderingContext2D, theme: GameTheme) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, this.ttl / this.life);
     glow(ctx, theme.yellow, 6);
