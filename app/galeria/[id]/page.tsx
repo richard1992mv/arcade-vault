@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { GAMES, seededScores } from "@/app/data/mock";
-import { Leaderboard } from "@/components/leaderboard";
+import { GAMES } from "@/app/data/mock";
+import { DETAIL_SLOTS, Leaderboard, LeaderboardSkeleton } from "@/components/leaderboard";
+import { getGameLeaderboard } from "@/lib/leaderboard";
 
 export function generateStaticParams() {
   return GAMES.map((g) => ({ id: g.id }));
@@ -27,7 +28,9 @@ function DetailFallback() {
       <div>
         <div className="detail-cover" />
       </div>
-      <aside />
+      <aside>
+        <LeaderboardSkeleton />
+      </aside>
     </div>
   );
 }
@@ -36,8 +39,6 @@ async function GameDetail({ params }: { params: Params }) {
   const { id } = await params;
   const game = GAMES.find((g) => g.id === id);
   if (!game) notFound();
-
-  const scores = seededScores(id.length * 17 + 3, 10);
 
   return (
     <div className="av-detail fade-in">
@@ -84,8 +85,15 @@ async function GameDetail({ params }: { params: Params }) {
       </div>
 
       <aside>
-        <Leaderboard scores={scores} />
+        {/* <Suspense> propio: la ficha se pinta sin esperar al ranking. */}
+        <Suspense fallback={<LeaderboardSkeleton />}>
+          <GameLeaderboard gameId={game.id} />
+        </Suspense>
       </aside>
     </div>
   );
+}
+
+async function GameLeaderboard({ gameId }: { gameId: string }) {
+  return <Leaderboard result={await getGameLeaderboard(gameId, DETAIL_SLOTS)} />;
 }

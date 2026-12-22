@@ -41,10 +41,16 @@ export interface RocasHud {
   lives: number; // 0..3
   level: number; // 1..
 }
+// Estado de guardado de la partida terminada. Lo informa el componente y el
+// motor lo pinta en el overlay GAME OVER. "none": no hay nada que guardar.
+// "prompt": el componente está pidiendo el nombre y el motor ignora el teclado.
+export type SaveStatus = "none" | "prompt" | "saving" | "saved" | "error";
+
 export interface RocasCallbacks {
   onHud: (hud: RocasHud) => void; // cada vez que cambia score, lives o level
   onPhase: (phase: RocasPhase) => void; // cada cambio de fase
-  onGameOver: (finalScore: number) => boolean; // el componente guarda y devuelve si se guardó
+  onGameOver: (finalScore: number) => void; // el componente pide el nombre, guarda e informa con setSaveStatus
+  onRetrySave: () => void; // tecla R en gameover con estado "error"
 }
 // Teclas cuyo comportamiento por defecto (scroll) se anula con el motor activo.
 const PREVENT_KEYS: ReadonlySet<string> = new Set([
@@ -77,7 +83,7 @@ export class RocasGame {
   private powerUpSpawned = false;
   private killsSinceSpawn = 0;
   private gameOverNotified = false;
-  private scoreSaved = false;
+  private saveStatus: SaveStatus = "none";
   // Bucle.
   private rafId: number | null = null;
   private lastTime: number | null = null;
@@ -162,8 +168,16 @@ export class RocasGame {
     this.lastTime = null;
     this.gameOver();
   }
+  /** Estado de guardado que se pinta en el overlay GAME OVER. */
+  setSaveStatus(status: SaveStatus) {
+    // Ni las teclas de antes del cuadro ni las de dentro llegan al juego.
+    this.clearInput();
+    this.saveStatus = status;
+  }
+
   // ── Entrada ────────────────────────────────────────────────────────────────
   private onKeyDown = (e: KeyboardEvent) => {
+    if (this.saveStatus === "prompt") return;
     if (PREVENT_KEYS.has(e.code)) e.preventDefault();
     if (e.code === "KeyP" || e.code === "Escape") {
       if (!e.repeat) this.togglePause();
@@ -218,7 +232,7 @@ export class RocasGame {
     this.setPhase("gameover");
     if (!this.gameOverNotified) {
       this.gameOverNotified = true;
-      this.scoreSaved = this.callbacks.onGameOver(this.score);
+      this.callbacks.onGameOver(this.score);
     }
   }
   // ── Reglas (igual que game.js) ─────────────────────────────────────────────
@@ -245,7 +259,7 @@ export class RocasGame {
     this.lives = START_LIVES;
     this.level = 1;
     this.gameOverNotified = false;
-    this.scoreSaved = false;
+    this.saveStatus = "none";
     this.clearInput();
     this.lastTime = null;
     this.spawnAsteroids(FIRST_LEVEL_ASTEROIDS);
@@ -298,6 +312,9 @@ export class RocasGame {
         this.initGame();
         return;
       }
+      // La pulsación se consume siempre: una R durante «GUARDANDO…» no reintenta después.
+      if (this.pressed("KeyR") && this.saveStatus === "error")
+        this.callbacks.onRetrySave();
       this.updateParticles(dt);
       return;
     }
@@ -462,6 +479,22 @@ export class RocasGame {
       align: "left",
     });
   }
+  private drawSaveStatus(y: number) {
+    const { theme } = this;
+    if (this.saveStatus === "saving")
+      this.text("GUARDANDO…", W / 2, y, 12, theme.cyan, { glow: 8 });
+    else if (this.saveStatus === "saved") this.drawSavedNotice(y);
+    else if (this.saveStatus === "error")
+      this.text(
+        "ERROR AL GUARDAR · R PARA REINTENTAR",
+        W / 2,
+        y,
+        12,
+        theme.magenta,
+        { glow: 8 },
+      );
+  }
+
   private drawGameOver() {
     const { theme } = this;
     this.text("GAME OVER", W / 2, H / 2 - 60, 44, theme.magenta, { glow: 18 });
@@ -473,8 +506,8 @@ export class RocasGame {
       theme.yellow,
       { glow: 10 },
     );
-    if (this.scoreSaved) this.drawSavedNotice(H / 2 + 44);
-    if (this.blinkOn())
+    this.drawSaveStatus(H / 2 + 44);
+    if (this.saveStatus !== "prompt" && this.blinkOn())
       this.text("ESPACIO PARA REINICIAR", W / 2, H / 2 + 96, 14, theme.ink, {
         alpha: 0.75,
       });
