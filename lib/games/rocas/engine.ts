@@ -24,33 +24,22 @@ import {
   type KeyState,
   Particle,
   PowerUp,
-  type RocasTheme,
   Ship,
   dist,
   rand,
 } from "./entities";
-export type { RocasTheme } from "./entities";
-export type RocasPhase = "ready" | "playing" | "dead" | "paused" | "gameover";
-// ready    → pantalla de inicio
-// playing  → partida en curso
-// dead     → nave destruida, esperando reaparecer (2 s)
-// paused   → pausa (desde playing o dead; recuerda a cuál volver)
-// gameover → overlay GAME OVER
+import { blinkOn, drawGameOver, drawText } from "../canvas-ui";
+import type {
+  GameCallbacks,
+  GameEngine,
+  GamePhase,
+  GameTheme,
+  SaveStatus,
+} from "../types";
 export interface RocasHud {
   score: number;
   lives: number; // 0..3
   level: number; // 1..
-}
-// Estado de guardado de la partida terminada. Lo informa el componente y el
-// motor lo pinta en el overlay GAME OVER. "none": no hay nada que guardar.
-// "prompt": el componente está pidiendo el nombre y el motor ignora el teclado.
-export type SaveStatus = "none" | "prompt" | "saving" | "saved" | "error";
-
-export interface RocasCallbacks {
-  onHud: (hud: RocasHud) => void; // cada vez que cambia score, lives o level
-  onPhase: (phase: RocasPhase) => void; // cada cambio de fase
-  onGameOver: (finalScore: number) => void; // el componente pide el nombre, guarda e informa con setSaveStatus
-  onRetrySave: () => void; // tecla R en gameover con estado "error"
 }
 // Teclas cuyo comportamiento por defecto (scroll) se anula con el motor activo.
 const PREVENT_KEYS: ReadonlySet<string> = new Set([
@@ -60,11 +49,11 @@ const PREVENT_KEYS: ReadonlySet<string> = new Set([
   "ArrowLeft",
   "ArrowRight",
 ]);
-export class RocasGame {
+export class RocasGame implements GameEngine {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
-  private readonly theme: RocasTheme;
-  private readonly callbacks: RocasCallbacks;
+  private readonly theme: GameTheme;
+  private readonly callbacks: GameCallbacks<RocasHud>;
   // Entrada, por instancia.
   private keys: KeyState = {};
   private justPressed: KeyState = {};
@@ -77,7 +66,7 @@ export class RocasGame {
   private score = 0;
   private lives = START_LIVES;
   private level = 1;
-  private phase: RocasPhase = "ready";
+  private phase: GamePhase = "ready";
   private pausedFrom: "playing" | "dead" = "playing";
   private deadTimer = 0;
   private powerUpSpawned = false;
@@ -90,8 +79,8 @@ export class RocasGame {
   private lastHud: RocasHud | null = null;
   constructor(
     canvas: HTMLCanvasElement,
-    theme: RocasTheme,
-    callbacks: RocasCallbacks,
+    theme: GameTheme,
+    callbacks: GameCallbacks<RocasHud>,
   ) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("ROCAS: el canvas no tiene contexto 2D");
@@ -209,7 +198,7 @@ export class RocasGame {
     this.justPressed = {};
   }
   // ── Fases y HUD ────────────────────────────────────────────────────────────
-  private setPhase(phase: RocasPhase) {
+  private setPhase(phase: GamePhase) {
     if (this.phase === phase) return;
     this.phase = phase;
     this.callbacks.onPhase(phase);
@@ -397,23 +386,7 @@ export class RocasGame {
     color: string,
     opts: { glow?: number; alpha?: number; align?: CanvasTextAlign } = {},
   ) {
-    const { ctx } = this;
-    ctx.save();
-    ctx.font = `${size}px ${this.theme.fontPixel}`;
-    ctx.textAlign = opts.align ?? "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = color;
-    ctx.globalAlpha = opts.alpha ?? 1;
-    if (opts.glow) {
-      ctx.shadowColor = color;
-      ctx.shadowBlur = opts.glow;
-    }
-    ctx.fillText(str, x, y);
-    ctx.restore();
-  }
-  // Parpadeo de textos: visible la mitad de cada segundo.
-  private blinkOn() {
-    return Math.floor(performance.now() / 500) % 2 === 0;
+    drawText(this.ctx, this.theme, str, x, y, size, color, opts);
   }
   private drawTripleShot() {
     if (this.ship.dead || this.ship.tripleShot <= 0) return;
@@ -440,7 +413,7 @@ export class RocasGame {
         alpha: 0.8,
       }),
     );
-    if (this.blinkOn())
+    if (blinkOn())
       this.text(
         "PULSA ESPACIO PARA EMPEZAR",
         W / 2,
@@ -451,66 +424,6 @@ export class RocasGame {
           glow: 12,
         },
       );
-  }
-  // «▸ PUNTUACIÓN GUARDADA». Press Start 2P no tiene «▸» y la fuente de
-  // respaldo lo pinta diminuto, así que el triángulo se dibuja como forma.
-  private drawSavedNotice(y: number) {
-    const { ctx, theme } = this;
-    const label = "PUNTUACIÓN GUARDADA";
-    const size = 12;
-    const gap = 12;
-    ctx.save();
-    ctx.font = `${size}px ${theme.fontPixel}`;
-    const tri = size * 0.75;
-    const total = tri + gap + ctx.measureText(label).width;
-    const x0 = W / 2 - total / 2;
-    ctx.fillStyle = theme.green;
-    ctx.shadowColor = theme.green;
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.moveTo(x0, y - tri / 2);
-    ctx.lineTo(x0 + tri, y);
-    ctx.lineTo(x0, y + tri / 2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-    this.text(label, x0 + tri + gap, y, size, theme.green, {
-      glow: 8,
-      align: "left",
-    });
-  }
-  private drawSaveStatus(y: number) {
-    const { theme } = this;
-    if (this.saveStatus === "saving")
-      this.text("GUARDANDO…", W / 2, y, 12, theme.cyan, { glow: 8 });
-    else if (this.saveStatus === "saved") this.drawSavedNotice(y);
-    else if (this.saveStatus === "error")
-      this.text(
-        "ERROR AL GUARDAR · R PARA REINTENTAR",
-        W / 2,
-        y,
-        12,
-        theme.magenta,
-        { glow: 8 },
-      );
-  }
-
-  private drawGameOver() {
-    const { theme } = this;
-    this.text("GAME OVER", W / 2, H / 2 - 60, 44, theme.magenta, { glow: 18 });
-    this.text(
-      `PUNTAJE: ${this.score.toLocaleString("es-ES")}`,
-      W / 2,
-      H / 2 + 4,
-      18,
-      theme.yellow,
-      { glow: 10 },
-    );
-    this.drawSaveStatus(H / 2 + 44);
-    if (this.saveStatus !== "prompt" && this.blinkOn())
-      this.text("ESPACIO PARA REINICIAR", W / 2, H / 2 + 96, 14, theme.ink, {
-        alpha: 0.75,
-      });
   }
   private draw() {
     const { ctx, theme } = this;
@@ -525,7 +438,8 @@ export class RocasGame {
     this.ship.draw(ctx, theme);
     if (this.phase === "ready") this.drawReady();
     else this.drawTripleShot();
-    if (this.phase === "gameover") this.drawGameOver();
+    if (this.phase === "gameover")
+      drawGameOver(ctx, theme, this.score, this.saveStatus);
   }
   // ── Bucle principal ────────────────────────────────────────────────────────
   private loop = (ts: number) => {

@@ -732,11 +732,11 @@ a { color: inherit; text-decoration: none; }
   background: var(--green); box-shadow: 0 0 6px var(--green);
 }
 
-/* ROCAS: canvas real dentro del CRT */
+/* Juegos reales: canvas dentro del CRT */
 /* Scanlines y viñeta por encima del canvas (los pseudo-elementos van antes que él en el orden de pintado). */
-.rocas-screen::before,
-.rocas-screen::after { z-index: 2; }
-.rocas-canvas {
+.game-screen::before,
+.game-screen::after { z-index: 2; }
+.game-canvas {
   position: absolute; inset: 0;
   display: block;
   width: 100%; height: 100%;
@@ -744,9 +744,9 @@ a { color: inherit; text-decoration: none; }
   outline: none;
   touch-action: none;
 }
-.rocas-canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--cyan); }
+.game-canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--cyan); }
 /* Aviso para pantallas táctiles sin teclado: solo informa, no bloquea. */
-.rocas-touch-note {
+.game-touch-note {
   display: none;
   position: absolute; top: 14px; left: 50%;
   transform: translateX(-50%);
@@ -758,19 +758,19 @@ a { color: inherit; text-decoration: none; }
   box-shadow: 0 0 12px rgba(255, 0, 110, 0.35);
   text-align: center;
 }
-.rocas-touch-note strong {
+.game-touch-note strong {
   display: block;
   font-family: var(--pixel); font-size: 10px; font-weight: 400;
   color: var(--magenta);
   text-shadow: 0 0 6px rgba(255, 0, 110, 0.6);
 }
-.rocas-touch-note span {
+.game-touch-note span {
   display: block; margin-top: 6px;
   font-family: var(--mono); font-size: 11px;
   color: var(--ink-dim);
 }
 @media (hover: none) and (pointer: coarse) {
-  .rocas-touch-note { display: block; }
+  .game-touch-note { display: block; }
 }
 
 /* fake in-screen game */
