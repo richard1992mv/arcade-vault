@@ -9,7 +9,7 @@ import {
   type RocasPhase,
   type RocasTheme,
 } from "@/lib/games/rocas/engine";
-import { saveScore } from "@/lib/scores";
+import { submitScore, type SubmitScoreInput } from "@/lib/scores";
 const INITIAL_HUD: RocasHud = { score: 0, lives: 3, level: 1 };
 function readTheme(): RocasTheme {
   const css = getComputedStyle(document.documentElement);
@@ -32,6 +32,9 @@ export function RocasPlayer({ game }: { game: Game }) {
   const gameRef = useRef<RocasGame | null>(null);
   // El motor guarda con el nombre vigente al llegar al GAME OVER.
   const nameRef = useRef(name);
+  // Partida del GAME OVER en pantalla. `null` si no hay nada que guardar o si ya
+  // empezó otra: así un resultado tardío no se pinta en la partida siguiente.
+  const runRef = useRef<SubmitScoreInput | null>(null);
   const [hud, setHud] = useState<RocasHud>(INITIAL_HUD);
   const [phase, setPhase] = useState<RocasPhase>("ready");
   useEffect(() => {
@@ -39,16 +42,40 @@ export function RocasPlayer({ game }: { game: Game }) {
   }, [name]);
   useEffect(() => {
     let cancelled = false;
+
+    // Reintentar repite el insert con el mismo `id`, así que no duplica la fila.
+    const save = async (run: SubmitScoreInput) => {
+      gameRef.current?.setSaveStatus("saving");
+      const saved = await submitScore(run);
+      if (runRef.current?.id === run.id)
+        gameRef.current?.setSaveStatus(saved ? "saved" : "error");
+      // El Detalle y el Salón pueden seguir montados por <Activity>.
+      if (saved) router.refresh();
+    };
+
     // Espera a la fuente pixel para que el primer texto del canvas ya salga en ella.
     document.fonts.ready.then(() => {
       const canvas = canvasRef.current;
       if (cancelled || !canvas) return;
       gameRef.current ??= new RocasGame(canvas, readTheme(), {
         onHud: setHud,
-        onPhase: setPhase,
-        onGameOver: (score) =>
-          score > 0 &&
-          saveScore({ game: "rocas", score, name: nameRef.current }),
+        onPhase: (next) => {
+          if (next !== "gameover") runRef.current = null;
+          setPhase(next);
+        },
+        onGameOver: (score) => {
+          if (score === 0) return;
+          runRef.current = {
+            id: crypto.randomUUID(),
+            gameId: "rocas",
+            name: nameRef.current,
+            score,
+          };
+          void save(runRef.current);
+        },
+        onRetrySave: () => {
+          if (runRef.current) void save(runRef.current);
+        },
       });
       gameRef.current.start();
     });
@@ -57,7 +84,7 @@ export function RocasPlayer({ game }: { game: Game }) {
       gameRef.current?.pause();
       gameRef.current?.stop();
     };
-  }, []);
+  }, [router]);
   const inGame = phase === "playing" || phase === "dead" || phase === "paused";
   const paused = phase === "paused";
   // Los botones sueltan el foco para que Espacio no los vuelva a activar.

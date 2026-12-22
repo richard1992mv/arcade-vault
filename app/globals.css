@@ -618,6 +618,36 @@ a { color: inherit; text-decoration: none; }
 .lb-row.top2 .rk, .lb-row.top2 .sc { color: var(--silver); text-shadow: 0 0 6px rgba(199,208,224,0.5); }
 .lb-row.top3 .rk, .lb-row.top3 .sc { color: var(--bronze); text-shadow: 0 0 6px rgba(217,122,58,0.5); }
 
+/* Estados del ranking (vacío, error y carga; no existen en la plantilla).
+   El panel reserva siempre sus 10 puestos para no saltar al llegar los datos. */
+.leaderboard { --lb-row-h: 56px; }
+.lb-row { box-sizing: border-box; height: var(--lb-row-h); }
+.lb-body { position: relative; min-height: calc(var(--lb-row-h) * 10); }
+.lb-row.ghost .rk, .lb-row.ghost .pl, .lb-row.ghost .sc { color: var(--ink-faint); opacity: 0.55; }
+.lb-body > .rank-msg { position: absolute; inset: 0; }
+.rank-msg {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px;
+  padding: 24px 16px;
+  text-align: center;
+  font-family: var(--pixel);
+  background: radial-gradient(closest-side, var(--bg-2) 45%, transparent);
+}
+.rank-msg p { margin: 0; line-height: 1.6; }
+.rank-msg-title { font-size: 13px; color: var(--ink); letter-spacing: 0.08em; }
+.rank-msg-text { font-size: 10px; color: var(--cyan); text-shadow: 0 0 8px rgba(0,245,255,0.5); letter-spacing: 0.08em; }
+.rank-msg.error .rank-msg-title { color: var(--magenta); text-shadow: 0 0 8px rgba(255,0,110,0.5); }
+.sk-bar {
+  display: inline-block;
+  height: 10px;
+  max-width: 100%;
+  background: var(--ink-faint);
+  vertical-align: middle;
+  animation: sk-pulse 1s steps(2, jump-none) infinite alternate;
+}
+@keyframes sk-pulse { from { opacity: 0.35; } to { opacity: 0.8; } }
+@media (prefers-reduced-motion: reduce) { .sk-bar { animation: none; opacity: 0.5; } }
+
 /* ===== player ===== */
 .av-player {
   max-width: 1100px;
@@ -991,6 +1021,13 @@ a { color: inherit; text-decoration: none; }
   color: var(--yellow); letter-spacing: 0.16em; background: rgba(245,255,0,0.04);
   border-bottom: 1px solid var(--line-2);
 }
+/* La tabla reserva sus puestos (--slots) para no saltar entre carga, vacío y datos. */
+.hall-table { --hall-row-h: 44px; }
+.hall-body { position: relative; min-height: calc(var(--hall-row-h) * var(--slots)); }
+.hall-body .tr { box-sizing: border-box; height: var(--hall-row-h); }
+.hall-body .tr.ghost { opacity: 0.55; animation: none; }
+.hall-body .tr.ghost > * { color: var(--ink-faint); text-shadow: none; }
+.hall-body > .rank-msg { position: absolute; inset: 0; }
 @keyframes rise {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
