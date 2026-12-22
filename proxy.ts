@@ -5,7 +5,7 @@ export async function proxy(request: NextRequest) {
 }
 export const config = {
   matcher: [
-    // Todo salvo estáticos de Next, optimización de imágenes, favicon e imágenes.
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // Todo salvo estáticos de Next, optimización de imágenes, favicon, imágenes y sonidos.
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp3)$).*)",
   ],
 };

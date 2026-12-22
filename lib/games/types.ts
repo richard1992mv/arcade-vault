@@ -26,6 +26,7 @@ export interface GameCallbacks<Hud> {
   onPhase: (phase: GamePhase) => void; // cada cambio de fase
   onGameOver: (finalScore: number) => void; // una sola vez por partida
   onRetrySave: () => void; // tecla R en gameover con estado "error"
+  onToggleMute?: () => void; // tecla M, solo juegos con sonido
 }
 
 export interface GameEngine {
@@ -42,4 +43,6 @@ export interface GameEngine {
   endGame(): void;
   /** Estado de guardado que se pinta en el overlay GAME OVER. */
   setSaveStatus(status: SaveStatus): void;
+  /** Solo juegos con sonido. */
+  setMuted?(muted: boolean): void;
 }

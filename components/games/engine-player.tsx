@@ -17,6 +17,7 @@ import type {
   GamePhase,
   GameTheme,
 } from "@/lib/games/types";
+import { readMuted, writeMuted } from "@/lib/games/sound";
 import { submitScore, type SubmitScoreInput } from "@/lib/scores";
 
 interface EnginePlayerProps<Hud extends { score: number }> {
@@ -32,6 +33,7 @@ interface EnginePlayerProps<Hud extends { score: number }> {
   renderStats: (hud: Hud) => ReactNode; // estadísticas tras Jugador y Puntuación
   canvasLabel: string; // aria-label del canvas
   touchHint: string; // texto bajo «REQUIERE TECLADO»
+  hasSound?: boolean; // muestra el botón de sonido
 }
 
 function readTheme(): GameTheme {
@@ -54,6 +56,7 @@ export function EnginePlayer<Hud extends { score: number }>({
   renderStats,
   canvasLabel,
   touchHint,
+  hasSound = false,
 }: EnginePlayerProps<Hud>) {
   const router = useRouter();
   const { user } = useUser();
@@ -71,6 +74,26 @@ export function EnginePlayer<Hud extends { score: number }>({
   // Nombre escrito en el cuadro; mientras sea null se propone el del usuario.
   const [typedName, setTypedName] = useState<string | null>(null);
   const entryName = typedName ?? name;
+  // El primer render (servidor y cliente) es siempre con sonido; `av_muted` se
+  // lee tras montar. La ref evita que el motor dependa del estado de React.
+  const [muted, setMuted] = useState(false);
+  const mutedRef = useRef(false);
+
+  const applyMuted = useCallback((next: boolean) => {
+    mutedRef.current = next;
+    setMuted(next);
+    gameRef.current?.setMuted?.(next);
+  }, []);
+  const toggleMute = useCallback(() => {
+    const next = !mutedRef.current;
+    applyMuted(next);
+    writeMuted(next);
+  }, [applyMuted]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sincroniza con localStorage tras hidratar
+    if (hasSound) applyMuted(readMuted());
+  }, [hasSound, applyMuted]);
 
   // Reintentar repite el insert con el mismo `id`, así que no duplica la fila.
   const save = useCallback(
@@ -107,7 +130,9 @@ export function EnginePlayer<Hud extends { score: number }>({
         onRetrySave: () => {
           if (runRef.current) void save(runRef.current);
         },
+        onToggleMute: toggleMute,
       });
+      gameRef.current.setMuted?.(mutedRef.current);
       gameRef.current.start();
     });
     return () => {
@@ -115,12 +140,16 @@ export function EnginePlayer<Hud extends { score: number }>({
       gameRef.current?.pause();
       gameRef.current?.stop();
     };
-  }, [createEngine, save]);
+  }, [createEngine, save, toggleMute]);
   const inGame = phase === "playing" || phase === "dead" || phase === "paused";
   const paused = phase === "paused";
   // Los botones sueltan el foco para que Espacio no los vuelva a activar.
   const onTogglePause = (e: MouseEvent<HTMLButtonElement>) => {
     gameRef.current?.togglePause();
+    e.currentTarget.blur();
+  };
+  const onToggleSound = (e: MouseEvent<HTMLButtonElement>) => {
+    toggleMute();
     e.currentTarget.blur();
   };
   const onEnd = (e: MouseEvent<HTMLButtonElement>) => {
@@ -163,6 +192,11 @@ export function EnginePlayer<Hud extends { score: number }>({
           {renderStats(hud)}
         </div>
         <div className="hud-actions">
+          {hasSound && (
+            <button type="button" className="btn ghost" onClick={onToggleSound}>
+              SONIDO: {muted ? "NO" : "SÍ"}
+            </button>
+          )}
           <button
             type="button"
             className="btn yellow"
