@@ -27,13 +27,14 @@ SPEC 04 dejó Supabase conectado con el esquema `public` vacío. Esta es la prim
   - `scores`: `SELECT` e `INSERT` para `anon` y `authenticated`. Sin `UPDATE` ni `DELETE`.
   - `INSERT` solo de las columnas `id`, `game_id`, `name` y `score`. `created_at` lo pone siempre la base de datos.
 - Migraciones aplicadas con la herramienta MCP `apply_migration`. Tipos regenerados con `generate_typescript_types`.
-- ROCAS guarda solo en Supabase al llegar al GAME OVER (con puntos > 0). Deja de escribir en `av_scores`.
+- ROCAS guarda solo en Supabase. Deja de escribir en `av_scores`.
+- Al llegar al GAME OVER con puntos > 0, un cuadro pide el nombre antes de guardar (cambio del 2026-12-22). Sale siempre, con el nombre de `av_user` o «INVITADO» ya escrito. «GUARDAR PUNTUACIÓN» (o `Enter`) guarda y «NO GUARDAR» cierra sin guardar. Mientras está abierto, el motor ignora el teclado.
 - GAME OVER de ROCAS con estado de guardado:
   - «GUARDANDO…» mientras dura el insert.
   - «▸ PUNTUACIÓN GUARDADA» si va bien.
   - «ERROR AL GUARDAR · R PARA REINTENTAR» si falla. `R` reintenta el mismo insert, sin duplicar la fila.
-  - Con 0 puntos no se guarda ni se muestra ningún estado.
-  - `Espacio` reinicia en cualquier estado y descarta lo no guardado.
+  - Con 0 puntos no se pide el nombre, no se guarda ni se muestra ningún estado.
+  - Con el cuadro del nombre cerrado, `Espacio` reinicia en cualquier estado y descarta lo no guardado.
 - Tras un guardado correcto, el reproductor llama a `router.refresh()` para que el Detalle y el Salón montados por `<Activity>` se vuelvan a renderizar con datos frescos.
 - Detalle (`/galeria/[id]`): `<Leaderboard>` con el top 10 real del juego, leído en el servidor dentro de su propio `<Suspense>`, con esqueleto de carga.
 - Salón (`/salon`): podio y tabla con el top 12 real de cada juego, leído en el servidor dentro de `<Suspense>`, con esqueleto de carga. Las pestañas cambian de juego sin nueva petición.
@@ -146,7 +147,7 @@ export async function submitScore(input: SubmitScoreInput): Promise<boolean>; //
 
 ```ts
 // lib/games/rocas/engine.ts — cambios en la interfaz pública
-export type SaveStatus = "none" | "saving" | "saved" | "error";
+export type SaveStatus = "none" | "prompt" | "saving" | "saved" | "error"; // "prompt": pidiendo el nombre, sin teclado en el motor
 
 export interface RocasCallbacks {
   onHud: (hud: RocasHud) => void;
@@ -163,8 +164,8 @@ export class RocasGame {
 
 Convenciones:
 
-- El nombre que se guarda es `user.name` de `av_user` o «INVITADO». `/acceso` ya lo deja en mayúsculas y con 10 caracteres como máximo.
-- El `id` de cada partida lo genera el componente con `crypto.randomUUID()` al llegar al GAME OVER. El reintento reutiliza ese `id`.
+- El nombre que se guarda es el que se confirma en el cuadro del GAME OVER: en mayúsculas, sin espacios en los extremos y de 1 a 10 caracteres. Escribirlo no inicia sesión ni cambia `av_user`.
+- El `id` de cada partida lo genera el componente con `crypto.randomUUID()` al confirmar el nombre. El reintento reutiliza ese `id` y ese nombre.
 - `Database` se regenera tras cada migración. Nunca se edita a mano.
 
 ---
@@ -178,7 +179,7 @@ Convenciones:
 | `lib/leaderboard.ts`                | nuevo  | `getGameLeaderboard` y `getHallOfFame` con el cliente de servidor. Formatean la fecha y devuelven `{ ok: false }` si la consulta falla                  |
 | `lib/scores.ts`                     | cambia | Añade `submitScore` con el cliente de navegador. `saveScore` y `av_scores` no cambian                                                                   |
 | `lib/games/rocas/engine.ts`         | cambia | `onGameOver` sin valor de retorno, `onRetrySave`, `setSaveStatus` y tecla `R`. El overlay GAME OVER pinta el estado de guardado                         |
-| `components/games/rocas-player.tsx` | cambia | Genera el `id`, llama a `submitScore`, informa el estado al motor, reintenta con `R` y llama a `router.refresh()` al guardar. Ya no llama a `saveScore` |
+| `components/games/rocas-player.tsx` | cambia | Pide el nombre en un cuadro, genera el `id`, llama a `submitScore`, informa el estado al motor, reintenta con `R` y llama a `router.refresh()` al guardar. Ya no llama a `saveScore` |
 | `components/leaderboard.tsx`        | cambia | Recibe `LeaderboardResult`. Pinta filas, estado vacío o «RANKING NO DISPONIBLE». Nuevo `LeaderboardSkeleton`                                            |
 | `app/galeria/[id]/page.tsx`         | cambia | El aside monta un Server Component que llama a `getGameLeaderboard(id, 10)` dentro de su propio `<Suspense>` con el esqueleto                           |
 | `components/hall-of-fame.tsx`       | cambia | Recibe `byGame` (o el error). Podio con huecos «---», tabla, estado vacío y fila «tu marca» consultada en cliente con el cliente de navegador           |
@@ -192,7 +193,7 @@ Notas:
 - **Detalle.** `GameDetail` ya está dentro de un `<Suspense>` por `params`. El ranking va en un `<Suspense>` anidado propio, para que la ficha se pinte antes que el ranking.
 - **Salón.** Una sola consulta: `from("leaderboard").select().lte("rank", 12).order("game_id").order("rank")`. Se agrupa por `game_id` en el servidor. Los juegos sin filas quedan con `[]`.
 - **Fila «tu marca».** Depende de `av_user`, que solo existe en el navegador. El componente consulta `from("leaderboard").select().eq("game_id", tab).eq("name", user.name).maybeSingle()` al cambiar de pestaña o de usuario. Mientras carga o si falla, la fila no se muestra.
-- **Guardado en ROCAS.** En `onGameOver(score)`: si `score === 0`, estado `"none"`. Si no, genera el `id`, pasa a `"saving"` y llama a `submitScore`. El resultado solo se aplica si la partida sigue siendo la misma (se compara el `id` guardado en una ref), porque `Espacio` puede reiniciar antes de que responda.
+- **Guardado en ROCAS.** En `onGameOver(score)`: si `score === 0`, estado `"none"`. Si no, estado `"prompt"` y se abre el cuadro del nombre. Al confirmar, genera el `id`, pasa a `"saving"` y llama a `submitScore`. Con «NO GUARDAR» vuelve a `"none"`. El resultado solo se aplica si la partida sigue siendo la misma (se compara el `id` guardado en una ref), porque `Espacio` puede reiniciar antes de que responda.
 - **Reintento.** `R` solo actúa en `gameover` con estado `"error"`. Vuelve a `"saving"` y repite `submitScore` con el mismo `id`. Si el primer insert sí llegó a la base de datos, el reintento recibe `23505` y cuenta como guardado.
 - **Refresco.** `router.refresh()` solo tras un guardado correcto. No reinicia la partida ni el estado del reproductor.
 
@@ -225,9 +226,11 @@ Notas:
 - [ ] Con `anon` falla: insertar con nombre en minúsculas, con más de 10 caracteres, con `score` 0 o mayor que 9.999.999, con un `game_id` inexistente o fijando `created_at`.
 - [ ] Con `anon` falla cualquier `UPDATE` o `DELETE` en `scores` y cualquier escritura en `games`.
 - [ ] La vista devuelve una sola fila por nombre y juego, con su mejor puntuación, y en empate va primero la más antigua.
-- [ ] Una partida de ROCAS con puntos crea exactamente una fila en `scores` con `game_id = 'rocas'`, la puntuación final y el nombre de `av_user` o «INVITADO».
+- [ ] Una partida de ROCAS con puntos crea exactamente una fila en `scores` con `game_id = 'rocas'`, la puntuación final y el nombre confirmado en el cuadro.
+- [ ] Al perder las tres vidas o pulsar «FIN» con puntos, aparece el cuadro con el nombre de `av_user` o «INVITADO» ya escrito. `Espacio`, `R` y las flechas no afectan al juego mientras está abierto.
+- [ ] «NO GUARDAR» no crea filas y deja el GAME OVER listo para reiniciar con `Espacio`. Con el nombre vacío no se puede guardar.
 - [ ] Una partida de ROCAS no añade nada a `av_scores`.
-- [ ] Una partida de ROCAS con 0 puntos no crea filas y el GAME OVER no muestra estado de guardado.
+- [ ] Una partida de ROCAS con 0 puntos no crea filas, no pide el nombre y el GAME OVER no muestra estado de guardado.
 - [ ] El GAME OVER muestra «GUARDANDO…» y después «▸ PUNTUACIÓN GUARDADA» cuando el insert va bien.
 - [ ] Con las peticiones a Supabase bloqueadas, el GAME OVER muestra «ERROR AL GUARDAR · R PARA REINTENTAR». Al desbloquear y pulsar `R` muestra «▸ PUNTUACIÓN GUARDADA» y `scores` tiene una sola fila de esa partida.
 - [ ] `Espacio` durante «GUARDANDO…» o «ERROR AL GUARDAR» empieza una partida nueva, y el resultado tardío del guardado anterior no aparece en el nuevo GAME OVER.
@@ -269,6 +272,8 @@ Notas:
 - **Sí:** fila «tu marca» real, buscada por nombre en la vista. Decisión del usuario.
 - **Sí:** ROCAS guarda solo en Supabase y deja de escribir `av_scores`. Decisión del usuario.
 - **No:** doble escritura con `localStorage`.
+- **Sí:** pedir el nombre en cada GAME OVER con puntos, como en el reproductor simulado. Decisión del usuario (2026-12-22), sustituye al guardado automático con el nombre de `av_user`.
+- **No:** pedirlo solo a quien no ha iniciado sesión. Descartado por el usuario.
 - **Sí:** estados de guardado en el GAME OVER y reintento con `R`. Decisión del usuario.
 - **Sí:** `id` generado en el cliente para que el reintento sea idempotente. Un `23505` cuenta como éxito.
 - **Sí:** `router.refresh()` tras guardar. Decisión del usuario.

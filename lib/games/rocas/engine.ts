@@ -43,12 +43,13 @@ export interface RocasHud {
 }
 // Estado de guardado de la partida terminada. Lo informa el componente y el
 // motor lo pinta en el overlay GAME OVER. "none": no hay nada que guardar.
-export type SaveStatus = "none" | "saving" | "saved" | "error";
+// "prompt": el componente está pidiendo el nombre y el motor ignora el teclado.
+export type SaveStatus = "none" | "prompt" | "saving" | "saved" | "error";
 
 export interface RocasCallbacks {
   onHud: (hud: RocasHud) => void; // cada vez que cambia score, lives o level
   onPhase: (phase: RocasPhase) => void; // cada cambio de fase
-  onGameOver: (finalScore: number) => void; // el componente guarda e informa con setSaveStatus
+  onGameOver: (finalScore: number) => void; // el componente pide el nombre, guarda e informa con setSaveStatus
   onRetrySave: () => void; // tecla R en gameover con estado "error"
 }
 // Teclas cuyo comportamiento por defecto (scroll) se anula con el motor activo.
@@ -169,11 +170,14 @@ export class RocasGame {
   }
   /** Estado de guardado que se pinta en el overlay GAME OVER. */
   setSaveStatus(status: SaveStatus) {
+    // Ni las teclas de antes del cuadro ni las de dentro llegan al juego.
+    this.clearInput();
     this.saveStatus = status;
   }
 
   // ── Entrada ────────────────────────────────────────────────────────────────
   private onKeyDown = (e: KeyboardEvent) => {
+    if (this.saveStatus === "prompt") return;
     if (PREVENT_KEYS.has(e.code)) e.preventDefault();
     if (e.code === "KeyP" || e.code === "Escape") {
       if (!e.repeat) this.togglePause();
@@ -503,7 +507,7 @@ export class RocasGame {
       { glow: 10 },
     );
     this.drawSaveStatus(H / 2 + 44);
-    if (this.blinkOn())
+    if (this.saveStatus !== "prompt" && this.blinkOn())
       this.text("ESPACIO PARA REINICIAR", W / 2, H / 2 + 96, 14, theme.ink, {
         alpha: 0.75,
       });
